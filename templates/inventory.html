@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory - POS System{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1>Inventory Management</h1>
+        <a href="{{ url_for('frontend.pos') }}" class="btn btn-primary">New Sale</a>
+    </div>
+
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Price</th>
+                    <th>Quantity</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ item.id }}</td>
+                    <td><strong>{{ item.name }}</strong></td>
+                    <td>${{ "%.2f"|format(item.price) }}</td>
+                    <td>
+                        <span class="badge badge-{{ 'success' if item.quantity > 10 else 'warning' if item.quantity > 0 else 'danger' }}">
+                            {{ item.quantity }}
+                        </span>
+                    </td>
+                    <td>{{ item.category }}</td>
+                    <td>
+                        {% if item.quantity > 10 %}
+                            <span class="badge badge-success">In Stock</span>
+                        {% elif item.quantity > 0 %}
+                            <span class="badge badge-warning">Low Stock</span>
+                        {% else %}
+                            <span class="badge badge-danger">Out of Stock</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+

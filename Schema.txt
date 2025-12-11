@@ -1,0 +1,94 @@
+
+sql
+-- 1. Users Table
+CREATE TABLE users (
+    id INTEGER PRIMARY KEY,
+    phone VARCHAR(20) UNIQUE NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+-- 2. Employees Table
+CREATE TABLE employees (
+    id INTEGER PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    full_name VARCHAR(100) NOT NULL,
+    role VARCHAR(20) NOT NULL CHECK(role IN ('Admin', 'Cashier')),
+    password_hash VARCHAR(255) NOT NULL
+);
+-- 3. Items Table
+CREATE TABLE items (
+    id INTEGER PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 0,
+    category VARCHAR(20) NOT NULL CHECK(category IN ('SALE', 'RENTAL'))
+);
+
+-- 4. Sales Table
+CREATE TABLE sales (
+    id INTEGER PRIMARY KEY,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    employee_id INTEGER NOT NULL,
+    subtotal DECIMAL(10,2) NOT NULL,
+    tax DECIMAL(10,2) NOT NULL,
+    total DECIMAL(10,2) NOT NULL,
+    coupon_code VARCHAR(20),
+    status VARCHAR(20) DEFAULT 'completed',
+    FOREIGN KEY (employee_id) REFERENCES employees(id),
+    FOREIGN KEY (coupon_code) REFERENCES coupons(code)
+);
+-- 5. Sale Lines Table
+CREATE TABLE sale_lines (
+    id INTEGER PRIMARY KEY,
+    sale_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
+    quantity INTEGER NOT NULL,
+    unit_price DECIMAL(10,2) NOT NULL,
+    line_total DECIMAL(10,2) NOT NULL,
+    FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE CASCADE,
+    FOREIGN KEY (item_id) REFERENCES items(id)
+);
+-- 6. Rentals Table
+CREATE TABLE rentals (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
+    rental_date DATETIME NOT NULL,
+    return_date DATETIME,
+    is_returned BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (item_id) REFERENCES items(id)
+);
+-- 7. Returns Table
+CREATE TABLE returns (
+    id INTEGER PRIMARY KEY,
+    sale_id INTEGER NOT NULL,
+    return_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (sale_id) REFERENCES sales(id)
+);
+-- 8. Coupons Table
+CREATE TABLE coupons (
+    code VARCHAR(20) PRIMARY KEY,
+    discount_percent DECIMAL(5,2) NOT NULL,
+    is_active BOOLEAN DEFAULT TRUE
+);
+-- 9. Employee Logs Table
+CREATE TABLE employee_logs (
+    id INTEGER PRIMARY KEY,
+    employee_id INTEGER NOT NULL,
+    action VARCHAR(50) NOT NULL,
+    log_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (employee_id) REFERENCES employees(id)
+);
+Normalization Analysis
+First Normal Form (1NF):
+All fields are atomic (no repeating groups)
+Each table has a primary key
+No duplicate rows
+Second Normal Form (2NF):
+All non-key attributes fully depend on primary key
+Separated sale headers from line items
+No partial dependencies
+Third Normal Form (3NF):
+No transitive dependencies
+Removed calculated fields (totals computed from base values)
+Each table represents one entity

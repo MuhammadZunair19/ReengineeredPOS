@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Sales History - POS System{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1>Sales History</h1>
+    </div>
+
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Sale ID</th>
+                    <th>Date</th>
+                    <th>Subtotal</th>
+                    <th>Tax</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sale in sales %}
+                <tr>
+                    <td>#{{ sale.id }}</td>
+                    <td>{{ sale.created_at.strftime('%Y-%m-%d %H:%M:%S') if sale.created_at else 'N/A' }}</td>
+                    <td>${{ "%.2f"|format(sale.subtotal or 0) }}</td>
+                    <td>${{ "%.2f"|format(sale.tax or 0) }}</td>
+                    <td><strong>${{ "%.2f"|format(sale.total or 0) }}</strong></td>
+                    <td><span class="badge badge-{{ 'success' if sale.status == 'COMPLETED' else 'warning' }}">{{ sale.status }}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline" onclick="viewSaleDetails({{ sale.id }})">View Details</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Sale Details Modal -->
+<div id="saleModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <span class="close" onclick="closeSaleModal()">&times;</span>
+        <h2>Sale Details #<span id="modal-sale-id"></span></h2>
+        <div id="sale-details-content">
+            <p>Loading...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function viewSaleDetails(saleId) {
+    const modal = document.getElementById('saleModal');
+    const content = document.getElementById('sale-details-content');
+    const saleIdSpan = document.getElementById('modal-sale-id');
+    
+    saleIdSpan.textContent = saleId;
+    content.innerHTML = '<p>Loading sale details...</p>';
+    modal.style.display = 'block';
+    
+    try {
+        const response = await fetch(`/api/sales/${saleId}/details`);
+        if (!response.ok) {
+            throw new Error('Failed to load sale details');
+        }
+        const data = await response.json();
+        
+        let html = `
+            <div class="sale-details">
+                <p><strong>Date:</strong> ${data.date || 'N/A'}</p>
+                <p><strong>Status:</strong> <span class="badge badge-${data.status === 'COMPLETED' ? 'success' : 'warning'}">${data.status}</span></p>
+                <p><strong>Employee:</strong> ${data.employee_name || 'N/A'}</p>
+                ${data.coupon_code ? `<p><strong>Coupon:</strong> ${data.coupon_code} (${data.discount_percent}% off)</p>` : ''}
+                <hr>
+                <h3>Items:</h3>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Quantity</th>
+                            <th>Unit Price</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+        
+        if (data.items && data.items.length > 0) {
+            data.items.forEach(item => {
+                html += `
+                    <tr>
+                        <td>${item.name}</td>
+                        <td>${item.quantity}</td>
+                        <td>$${parseFloat(item.unit_price).toFixed(2)}</td>
+                        <td>$${parseFloat(item.line_total).toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+        } else {
+            html += '<tr><td colspan="4">No items found</td></tr>';
+        }
+        
+        html += `
+                    </tbody>
+                </table>
+                <hr>
+                <div class="sale-totals">
+                    <p><strong>Subtotal:</strong> $${parseFloat(data.subtotal || 0).toFixed(2)}</p>
+                    <p><strong>Tax:</strong> $${parseFloat(data.tax || 0).toFixed(2)}</p>
+                    <p><strong>Total:</strong> $${parseFloat(data.total || 0).toFixed(2)}</p>
+                </div>
+            </div>
+        `;
+        
+        content.innerHTML = html;
+    } catch (error) {
+        content.innerHTML = `<p class="alert alert-error">Error loading sale details: ${error.message}</p>`;
+    }
+}
+
+function closeSaleModal() {
+    document.getElementById('saleModal').style.display = 'none';
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('saleModal');
+    if (event.target == modal) {
+        modal.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}
+

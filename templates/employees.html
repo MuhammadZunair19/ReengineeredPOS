@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Employees - POS System{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1>Employee Management</h1>
+        <p class="subtitle">Admin Only</p>
+    </div>
+
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Full Name</th>
+                    <th>Role</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                <tr>
+                    <td><strong>{{ emp.username }}</strong></td>
+                    <td>{{ emp.full_name }}</td>
+                    <td><span class="badge badge-{{ 'primary' if emp.role == 'Admin' else 'secondary' }}">{{ emp.role }}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline" onclick="editEmployee('{{ emp.username }}', '{{ emp.full_name }}', '{{ emp.role }}')">Edit</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Employee Edit Modal -->
+<div id="employeeModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <span class="close" onclick="closeEmployeeModal()">&times;</span>
+        <h2>Edit Employee</h2>
+        <form id="employee-form" onsubmit="saveEmployee(event)">
+            <input type="hidden" id="edit-username" name="username">
+            <div class="form-group">
+                <label for="edit-full-name">Full Name</label>
+                <input type="text" id="edit-full-name" name="full_name" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="edit-role">Role</label>
+                <select id="edit-role" name="role" class="form-control" required>
+                    <option value="Admin">Admin</option>
+                    <option value="Cashier">Cashier</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="edit-password">New Password (leave blank to keep current)</label>
+                <input type="password" id="edit-password" name="password" class="form-control">
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <button type="button" class="btn btn-outline" onclick="closeEmployeeModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function editEmployee(username, fullName, role) {
+    document.getElementById('edit-username').value = username;
+    document.getElementById('edit-full-name').value = fullName;
+    document.getElementById('edit-role').value = role;
+    document.getElementById('edit-password').value = '';
+    document.getElementById('employeeModal').style.display = 'block';
+}
+
+function closeEmployeeModal() {
+    document.getElementById('employeeModal').style.display = 'none';
+}
+
+async function saveEmployee(event) {
+    event.preventDefault();
+    
+    const formData = {
+        username: document.getElementById('edit-username').value,
+        full_name: document.getElementById('edit-full-name').value,
+        role: document.getElementById('edit-role').value,
+    };
+    
+    const password = document.getElementById('edit-password').value;
+    if (password) {
+        formData.password = password;
+    }
+    
+    try {
+        const response = await fetch('/api/employees/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        });
+        
+        if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.error || 'Failed to update employee');
+        }
+        
+        alert('Employee updated successfully!');
+        closeEmployeeModal();
+        location.reload(); // Refresh page to show changes
+    } catch (error) {
+        alert('Error updating employee: ' + error.message);
+    }
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('employeeModal');
+    if (event.target == modal) {
+        modal.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}
+

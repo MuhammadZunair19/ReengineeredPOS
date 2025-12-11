@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}POS System{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if session.employee_id %}
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <h1>POS System</h1>
+            </div>
+            <div class="nav-menu">
+                <a href="{{ url_for('frontend.dashboard') }}" class="nav-link">Dashboard</a>
+                <a href="{{ url_for('frontend.pos') }}" class="nav-link">POS</a>
+                <a href="{{ url_for('frontend.inventory') }}" class="nav-link">Inventory</a>
+                {% if session.employee_role == 'Admin' %}
+                <a href="{{ url_for('frontend.employees') }}" class="nav-link">Employees</a>
+                {% endif %}
+                <a href="{{ url_for('frontend.sales') }}" class="nav-link">Sales</a>
+                <div class="nav-user">
+                    <span>{{ session.employee_name }} ({{ session.employee_role }})</span>
+                    <a href="{{ url_for('frontend.logout') }}" class="btn btn-sm btn-outline">Logout</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
+
